@@ -23,7 +23,7 @@ class NoisyOracle:
 
 
 class ActiveCorrelationClustering:
-    def __init__(self, clustering_model, query_strategy, oracle, batch_size=5, max_iterations=50):
+    def __init__(self, clustering_model, query_strategy, oracle, batch_size=5, max_iterations=50, strategy='maxexp'):
         """
         Khung Active Learning (Algorithm 1)
         """
@@ -32,11 +32,12 @@ class ActiveCorrelationClustering:
         self.oracle = oracle
         self.batch_size = batch_size
         self.max_iterations = max_iterations
+        self.strategy = strategy
 
-    def run(self, sigma_0):
-        N = sigma_0.shape[0]
+    def run(self, initial_sigma):
+        N = initial_sigma.shape[0]
         # Tạo bản sao để không ghi đè ma trận gốc
-        sigma_i = np.copy(sigma_0)
+        sigma_i = np.copy(initial_sigma)
         
         # Dòng 1-2: Khởi tạo lịch sử truy vấn Q. 
         # Lưu ý: Đồ thị vô hướng nên Q[(u,v)] và Q[(v,u)] dùng chung 1 list
@@ -54,7 +55,12 @@ class ActiveCorrelationClustering:
             history_labels.append(current_labels.copy())
             
             # Dòng 6: Lấy danh sách các cạnh cần hỏi (Batch B)
-            batch = self.query_strategy.select_batch(sigma_i, current_labels, self.batch_size)
+            batch = self.query_strategy.select_batch(
+                sigma_i, 
+                current_labels, 
+                self.batch_size, 
+                strategy=self.strategy
+            )
             
             # Dòng 7-11: Truy vấn Oracle và lưu lịch sử
             for u, v in batch:
